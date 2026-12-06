@@ -1,0 +1,696 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Helpers
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null &&
+             request.auth.uid is string &&
+             request.auth.uid.size() > 0 &&
+             (!('firebase' in request.auth.token) ||
+              !('sign_in_provider' in request.auth.token.firebase) ||
+              request.auth.token.firebase.sign_in_provider != 'anonymous');
+    }
+
+    function isValidId(id) {
+      return id is string &&
+             id.size() >= 1 &&
+             id.size() <= 128 &&
+             id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidInviteCode(code) {
+      return code is string &&
+             code.size() >= 8 &&
+             code.size() <= 24 &&
+             code.matches('^[A-Z0-9\\-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function tourPath(tourId) {
+      return /databases/$(database)/documents/tours/$(tourId);
+    }
+
+    function tourData(tourId) {
+      return get(tourPath(tourId)).data;
+    }
+
+    function tourAfterData(tourId) {
+      return getAfter(tourPath(tourId)).data;
+    }
+
+    function isApprovedTourMember(tourId) {
+      return exists(tourPath(tourId)) &&
+             request.auth.uid in tourData(tourId).memberUids;
+    }
+
+    function isTourOrganizer(tourId) {
+      return exists(tourPath(tourId)) &&
+             tourData(tourId).organizerUid == request.auth.uid;
+    }
+
+    function isCreatingTourAsOrganizer(tourId) {
+      return !exists(tourPath(tourId)) &&
+             tourAfterData(tourId).organizerUid == request.auth.uid;
+    }
+
+    function hasAtomicAuditAndOp(tourId, opId) {
+      return isValidId(opId) &&
+             existsAfter(/databases/$(database)/documents/tours/$(tourId)/auditLogs/$(opId)) &&
+             !exists(/databases/$(database)/documents/tours/$(tourId)/appliedOperations/$(opId)) &&
+             existsAfter(/databases/$(database)/documents/tours/$(tourId)/appliedOperations/$(opId));
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validators
+    // -------------------------------------------------------------------------
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['uid', 'displayName', 'email', 'photoUrl', 'createdAt', 'updatedAt']) &&
+             isValidId(data.uid) &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('email' in data) || (data.email is string && data.email.size() >= 1 && data.email.size() <= 254)) &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTourInvite(data) {
+      return data.keys().hasAll(['tourId', 'organizerUid', 'active', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['tourId', 'organizerUid', 'active', 'createdAt', 'updatedAt']) &&
+             isValidId(data.tourId) &&
+             isValidId(data.organizerUid) &&
+             data.active is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTour(data) {
+      return data.keys().hasAll([
+               'name', 'destination', 'dateRangeLabel', 'inviteCode',
+               'organizerUid', 'organizerName', 'memberUids', 'uidToMemberId',
+               'completed', 'membersLocked', 'lastOperationId', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'name', 'destination', 'dateRangeLabel', 'inviteCode',
+               'organizerUid', 'organizerName', 'memberUids', 'uidToMemberId',
+               'completed', 'membersLocked', 'lastOperationId', 'createdAt', 'updatedAt'
+             ]) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.destination is string && data.destination.size() >= 1 && data.destination.size() <= 100 &&
+             data.dateRangeLabel is string && data.dateRangeLabel.size() >= 1 && data.dateRangeLabel.size() <= 60 &&
+             isValidInviteCode(data.inviteCode) &&
+             isValidId(data.organizerUid) &&
+             data.organizerName is string && data.organizerName.size() >= 1 && data.organizerName.size() <= 80 &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 100 &&
+             data.memberUids[0] is string &&
+             data.organizerUid in data.memberUids &&
+             data.uidToMemberId is map && data.uidToMemberId.size() >= 1 && data.uidToMemberId.size() <= 100 &&
+             data.organizerUid in data.uidToMemberId &&
+             data.completed is bool &&
+             data.membersLocked is bool &&
+             isValidId(data.lastOperationId) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMember(data) {
+      return data.keys().hasAll([
+               'name', 'role', 'status', 'joinedAtMillis', 'joinOrder',
+               'operationId', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'uid', 'name', 'role', 'status', 'joinedAtMillis',
+               'deactivatedAtMillis', 'joinOrder', 'linkedAtMillis',
+               'linkedRequestId', 'operationId', 'createdAt', 'updatedAt'
+             ]) &&
+             (!('uid' in data) || data.uid == null || isValidId(data.uid)) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.role in ['ORGANIZER', 'MEMBER'] &&
+             data.status in ['ACTIVE', 'INACTIVE'] &&
+             data.joinedAtMillis is int && data.joinedAtMillis > 0 &&
+             (!('deactivatedAtMillis' in data) || data.deactivatedAtMillis == null ||
+              (data.deactivatedAtMillis is int && data.deactivatedAtMillis >= data.joinedAtMillis)) &&
+             data.joinOrder is int && data.joinOrder >= 1 && data.joinOrder <= 1000 &&
+             (!('linkedAtMillis' in data) || data.linkedAtMillis == null ||
+              (data.linkedAtMillis is int && data.linkedAtMillis > 0)) &&
+             (!('linkedRequestId' in data) || data.linkedRequestId == null || isValidId(data.linkedRequestId)) &&
+             isValidId(data.operationId) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidJoinRequest(data) {
+      return data.keys().hasAll([
+               'uid', 'name', 'inviteCode', 'organizerUid',
+               'requestedAtMillis', 'status', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'uid', 'name', 'email', 'inviteCode', 'organizerUid',
+               'requestedAtMillis', 'status', 'approvedMemberId',
+               'resolvedByUid', 'resolvedAtMillis', 'createdAt', 'updatedAt'
+             ]) &&
+             isValidId(data.uid) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             (!('email' in data) || (data.email is string && data.email.size() >= 1 && data.email.size() <= 254)) &&
+             isValidInviteCode(data.inviteCode) &&
+             isValidId(data.organizerUid) &&
+             data.requestedAtMillis is int && data.requestedAtMillis > 0 &&
+             data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+             (!('approvedMemberId' in data) || data.approvedMemberId == null || isValidId(data.approvedMemberId)) &&
+             (!('resolvedByUid' in data) || data.resolvedByUid == null || isValidId(data.resolvedByUid)) &&
+             (!('resolvedAtMillis' in data) || data.resolvedAtMillis == null ||
+              (data.resolvedAtMillis is int && data.resolvedAtMillis > 0)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidContribution(data) {
+      return data.keys().hasAll([
+               'memberId', 'amountPaisa', 'timestampMillis', 'note',
+               'recordedByUid', 'recordedByName', 'operationId', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'memberId', 'amountPaisa', 'timestampMillis', 'note',
+               'recordedByUid', 'recordedByName', 'operationId', 'createdAt', 'updatedAt'
+             ]) &&
+             isValidId(data.memberId) &&
+             data.amountPaisa is int && data.amountPaisa > 0 && data.amountPaisa <= 10000000000 &&
+             data.timestampMillis is int && data.timestampMillis > 0 &&
+             data.note is string && data.note.size() <= 300 &&
+             isValidId(data.recordedByUid) &&
+             data.recordedByName is string && data.recordedByName.size() >= 1 && data.recordedByName.size() <= 80 &&
+             isValidId(data.operationId) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidShareSample(share) {
+      return share is map &&
+             share.keys().hasAll(['memberId', 'sharePaisa']) &&
+             share.keys().hasOnly(['memberId', 'sharePaisa']) &&
+             isValidId(share.memberId) &&
+             share.sharePaisa is int &&
+             share.sharePaisa > 0 &&
+             share.sharePaisa <= 10000000000;
+    }
+
+    function isValidExpense(data) {
+      return data.keys().hasAll([
+               'title', 'expenseType', 'category', 'amountPaisa', 'timestampMillis',
+               'note', 'participantShares', 'edited', 'deleted',
+               'createdByUid', 'createdByName', 'operationId', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'title', 'expenseType', 'beneficiaryMemberId', 'category', 'amountPaisa',
+               'timestampMillis', 'note', 'participantShares', 'edited', 'deleted',
+               'createdByUid', 'createdByName', 'updatedAtMillis', 'operationId',
+               'createdAt', 'updatedAt'
+             ]) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.expenseType in ['TOUR', 'PERSONAL'] &&
+             data.category in ['STAY', 'FOOD', 'TRANSPORT', 'TICKETS', 'OTHER'] &&
+             data.amountPaisa is int && data.amountPaisa > 0 && data.amountPaisa <= 10000000000 &&
+             data.timestampMillis is int && data.timestampMillis > 0 &&
+             data.note is string && data.note.size() <= 300 &&
+             data.participantShares is list &&
+             data.participantShares.size() >= 1 &&
+             data.participantShares.size() <= 100 &&
+             isValidShareSample(data.participantShares[0]) &&
+             (
+               (data.expenseType == 'PERSONAL' &&
+                'beneficiaryMemberId' in data &&
+                data.beneficiaryMemberId is string &&
+                isValidId(data.beneficiaryMemberId) &&
+                data.participantShares.size() == 1 &&
+                data.participantShares[0].memberId == data.beneficiaryMemberId &&
+                data.participantShares[0].sharePaisa == data.amountPaisa) ||
+               (data.expenseType == 'TOUR' &&
+                (!('beneficiaryMemberId' in data) || data.beneficiaryMemberId == null))
+             ) &&
+             data.edited is bool &&
+             data.deleted is bool &&
+             isValidId(data.createdByUid) &&
+             data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 80 &&
+             (!('updatedAtMillis' in data) || data.updatedAtMillis == null ||
+              (data.updatedAtMillis is int && data.updatedAtMillis > 0)) &&
+             isValidId(data.operationId) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSettlement(data) {
+      return data.keys().hasAll([
+               'memberId', 'direction', 'amountPaisa', 'settledAtMillis',
+               'confirmedByUid', 'confirmedByName', 'note', 'operationId',
+               'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'memberId', 'direction', 'amountPaisa', 'settledAtMillis',
+               'confirmedByUid', 'confirmedByName', 'note', 'operationId',
+               'createdAt', 'updatedAt'
+             ]) &&
+             isValidId(data.memberId) &&
+             data.direction in ['REFUND_FROM_FUND', 'COLLECT_TO_FUND'] &&
+             data.amountPaisa is int && data.amountPaisa > 0 && data.amountPaisa <= 10000000000 &&
+             data.settledAtMillis is int && data.settledAtMillis > 0 &&
+             isValidId(data.confirmedByUid) &&
+             data.confirmedByName is string && data.confirmedByName.size() >= 1 && data.confirmedByName.size() <= 80 &&
+             data.note is string && data.note.size() <= 300 &&
+             isValidId(data.operationId) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll([
+               'timestampMillis', 'actorUid', 'actorName', 'actionType',
+               'summaryBn', 'operationId', 'createdAt'
+             ]) &&
+             data.keys().hasOnly([
+               'timestampMillis', 'actorUid', 'actorName', 'actionType',
+               'targetId', 'summaryBn', 'beforeValue', 'afterValue',
+               'reason', 'operationId', 'createdAt'
+             ]) &&
+             data.timestampMillis is int && data.timestampMillis > 0 &&
+             isValidId(data.actorUid) &&
+             data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 80 &&
+             data.actionType in [
+               'TOUR_CREATED', 'MEMBER_ADDED', 'MEMBER_JOINED', 'MEMBER_APPROVED',
+               'MEMBER_LINKED', 'MEMBER_DEACTIVATED', 'MEMBERS_LOCKED', 'MEMBERS_UNLOCKED',
+               'CONTRIBUTION_ADDED', 'EXPENSE_ADDED', 'EXPENSE_EDITED', 'EXPENSE_DELETED',
+               'SETTLEMENT_RECORDED'
+             ] &&
+             (!('targetId' in data) || data.targetId == null || isValidId(data.targetId)) &&
+             data.summaryBn is string && data.summaryBn.size() >= 1 && data.summaryBn.size() <= 500 &&
+             (!('beforeValue' in data) || data.beforeValue == null ||
+              (data.beforeValue is string && data.beforeValue.size() <= 300)) &&
+             (!('afterValue' in data) || data.afterValue == null ||
+              (data.afterValue is string && data.afterValue.size() <= 300)) &&
+             (!('reason' in data) || data.reason == null ||
+              (data.reason is string && data.reason.size() <= 300)) &&
+             isValidId(data.operationId) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidAppliedOperation(data, opId) {
+      return data.keys().hasAll(['operationId', 'entityType', 'entityId', 'action', 'actorUid', 'appliedAt']) &&
+             data.keys().hasOnly(['operationId', 'entityType', 'entityId', 'action', 'actorUid', 'appliedAt']) &&
+             data.operationId == opId &&
+             isValidId(data.operationId) &&
+             data.entityType in ['TOUR', 'MEMBER', 'JOIN_REQUEST', 'CONTRIBUTION', 'EXPENSE', 'SETTLEMENT'] &&
+             isValidId(data.entityId) &&
+             data.action is string && data.action.size() >= 1 && data.action.size() <= 60 &&
+             isValidId(data.actorUid) &&
+             isValidTimestamp(data.appliedAt);
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules
+    // -------------------------------------------------------------------------
+    match /users/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
+      allow list: if isSignedIn() && request.auth.uid == uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(uid) &&
+                       request.auth.uid == uid &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().uid == request.auth.uid;
+
+      allow update: if isSignedIn() &&
+                       isValidId(uid) &&
+                       request.auth.uid == uid &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().uid == existing().uid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoUrl', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
+    }
+
+    match /tourInvites/{inviteCode} {
+      allow get: if isSignedIn() && isValidInviteCode(inviteCode);
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidInviteCode(inviteCode) &&
+                       isValidTourInvite(incoming()) &&
+                       incoming().organizerUid == request.auth.uid &&
+                       (
+                         (isTourOrganizer(incoming().tourId) &&
+                          tourAfterData(incoming().tourId).inviteCode == inviteCode) ||
+                         (isCreatingTourAsOrganizer(incoming().tourId) &&
+                          tourAfterData(incoming().tourId).inviteCode == inviteCode)
+                       );
+
+      allow update: if isSignedIn() &&
+                       isValidInviteCode(inviteCode) &&
+                       isValidTourInvite(incoming()) &&
+                       isTourOrganizer(existing().tourId) &&
+                       incoming().tourId == existing().tourId &&
+                       incoming().organizerUid == existing().organizerUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['active', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    match /tours/{tourId} {
+      allow get: if isSignedIn() &&
+                    isValidId(tourId) &&
+                    request.auth.uid in existing().memberUids;
+
+      allow list: if isSignedIn() &&
+                     request.auth.uid in resource.data.memberUids;
+
+      allow create: if isSignedIn() &&
+                       isValidId(tourId) &&
+                       isValidTour(incoming()) &&
+                       incoming().organizerUid == request.auth.uid &&
+                       incoming().memberUids == [request.auth.uid] &&
+                       incoming().uidToMemberId.size() == 1 &&
+                       request.auth.uid in incoming().uidToMemberId &&
+                       incoming().completed == false &&
+                       incoming().membersLocked == false &&
+                       getAfter(/databases/$(database)/documents/tours/$(tourId)/members/$(incoming().uidToMemberId[request.auth.uid])).data.uid == request.auth.uid &&
+                       existsAfter(/databases/$(database)/documents/tourInvites/$(incoming().inviteCode)) &&
+                       hasAtomicAuditAndOp(tourId, incoming().lastOperationId);
+
+      allow update: if isSignedIn() &&
+                       isValidId(tourId) &&
+                       isValidTour(incoming()) &&
+                       existing().organizerUid == request.auth.uid &&
+                       incoming().organizerUid == existing().organizerUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       hasAtomicAuditAndOp(tourId, incoming().lastOperationId) &&
+                       (
+                         // Action: grantMembership (new member or linking unlinked manual member)
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'uidToMemberId', 'lastOperationId', 'updatedAt']) &&
+                           incoming().memberUids.size() == existing().memberUids.size() + 1 &&
+                           incoming().memberUids[0:existing().memberUids.size()] == existing().memberUids &&
+                           !(incoming().memberUids[existing().memberUids.size()] in existing().memberUids) &&
+                           !(incoming().memberUids[existing().memberUids.size()] in existing().uidToMemberId) &&
+                           incoming().memberUids[existing().memberUids.size()] in incoming().uidToMemberId &&
+                           incoming().uidToMemberId.size() == existing().uidToMemberId.size() + 1 &&
+                           incoming().uidToMemberId.keys().hasAll(existing().uidToMemberId.keys()) &&
+                           getAfter(/databases/$(database)/documents/tours/$(tourId)/members/$(incoming().uidToMemberId[incoming().memberUids[existing().memberUids.size()]])).data.uid == incoming().memberUids[existing().memberUids.size()]
+                         ) ||
+                         // Action: toggleLock
+                         incoming().diff(existing()).affectedKeys().hasOnly(['membersLocked', 'lastOperationId', 'updatedAt']) ||
+                         // Action: toggleCompleted
+                         incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'lastOperationId', 'updatedAt']) ||
+                         // Action: updateMetadata / rotateInvite
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['name', 'destination', 'dateRangeLabel', 'inviteCode', 'lastOperationId', 'updatedAt']) &&
+                           existsAfter(/databases/$(database)/documents/tourInvites/$(incoming().inviteCode))
+                         )
+                       );
+
+      allow delete: if false;
+
+      // -----------------------------------------------------------------------
+      // Subcollection: members
+      // -----------------------------------------------------------------------
+      match /members/{memberId} {
+        allow get, list: if isSignedIn() && isApprovedTourMember(tourId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(tourId) &&
+                         isValidId(memberId) &&
+                         isValidMember(incoming()) &&
+                         (
+                           // Initial Organizer member created atomically with the Tour
+                           (
+                             isCreatingTourAsOrganizer(tourId) &&
+                             incoming().role == 'ORGANIZER' &&
+                             incoming().status == 'ACTIVE' &&
+                             incoming().uid == request.auth.uid &&
+                             tourAfterData(tourId).uidToMemberId[request.auth.uid] == memberId
+                           ) ||
+                           // Manual offline member added by Organizer (uid must be null/omitted)
+                           (
+                             isTourOrganizer(tourId) &&
+                             incoming().role == 'MEMBER' &&
+                             incoming().status == 'ACTIVE' &&
+                             (!('uid' in incoming()) || incoming().uid == null) &&
+                             (!('linkedAtMillis' in incoming()) || incoming().linkedAtMillis == null) &&
+                             (!('linkedRequestId' in incoming()) || incoming().linkedRequestId == null) &&
+                             hasAtomicAuditAndOp(tourId, incoming().operationId)
+                           ) ||
+                           // New authenticated member created atomically from an approved JoinRequest
+                           (
+                             isTourOrganizer(tourId) &&
+                             incoming().role == 'MEMBER' &&
+                             incoming().status == 'ACTIVE' &&
+                             incoming().uid is string &&
+                             incoming().linkedAtMillis is int &&
+                             incoming().linkedRequestId is string &&
+                             get(/databases/$(database)/documents/tours/$(tourId)/joinRequests/$(incoming().linkedRequestId)).data.uid == incoming().uid &&
+                             get(/databases/$(database)/documents/tours/$(tourId)/joinRequests/$(incoming().linkedRequestId)).data.status == 'PENDING' &&
+                             getAfter(/databases/$(database)/documents/tours/$(tourId)/joinRequests/$(incoming().linkedRequestId)).data.status == 'APPROVED' &&
+                             !(incoming().uid in tourData(tourId).memberUids) &&
+                             !(incoming().uid in tourData(tourId).uidToMemberId) &&
+                             tourAfterData(tourId).uidToMemberId[incoming().uid] == memberId &&
+                             tourAfterData(tourId).lastOperationId == incoming().operationId
+                           )
+                         );
+
+        allow update: if isSignedIn() &&
+                         isValidId(tourId) &&
+                         isValidId(memberId) &&
+                         isValidMember(incoming()) &&
+                         isTourOrganizer(tourId) &&
+                         incoming().role == existing().role &&
+                         incoming().joinedAtMillis == existing().joinedAtMillis &&
+                         incoming().joinOrder == existing().joinOrder &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action: linkUid to an existing unlinked manual member via approved JoinRequest
+                           (
+                             incoming().diff(existing()).affectedKeys().hasOnly(['uid', 'linkedAtMillis', 'linkedRequestId', 'operationId', 'updatedAt']) &&
+                             (!('uid' in existing()) || existing().uid == null) &&
+                             incoming().uid is string &&
+                             incoming().linkedAtMillis is int &&
+                             incoming().linkedRequestId is string &&
+                             get(/databases/$(database)/documents/tours/$(tourId)/joinRequests/$(incoming().linkedRequestId)).data.uid == incoming().uid &&
+                             get(/databases/$(database)/documents/tours/$(tourId)/joinRequests/$(incoming().linkedRequestId)).data.status == 'PENDING' &&
+                             getAfter(/databases/$(database)/documents/tours/$(tourId)/joinRequests/$(incoming().linkedRequestId)).data.status == 'APPROVED' &&
+                             !(incoming().uid in tourData(tourId).memberUids) &&
+                             !(incoming().uid in tourData(tourId).uidToMemberId) &&
+                             tourAfterData(tourId).uidToMemberId[incoming().uid] == memberId &&
+                             tourAfterData(tourId).lastOperationId == incoming().operationId
+                           ) ||
+                           // Action: deactivate active non-organizer member
+                           (
+                             incoming().diff(existing()).affectedKeys().hasOnly(['status', 'deactivatedAtMillis', 'operationId', 'updatedAt']) &&
+                             existing().role != 'ORGANIZER' &&
+                             existing().status == 'ACTIVE' &&
+                             incoming().status == 'INACTIVE' &&
+                             incoming().deactivatedAtMillis is int &&
+                             ((!('uid' in incoming()) && !('uid' in existing())) || incoming().uid == existing().uid) &&
+                             hasAtomicAuditAndOp(tourId, incoming().operationId)
+                           )
+                         );
+
+        allow delete: if false;
+      }
+
+      // -----------------------------------------------------------------------
+      // Subcollection: joinRequests
+      // -----------------------------------------------------------------------
+      match /joinRequests/{requestId} {
+        allow get: if isSignedIn() &&
+                      isValidId(tourId) &&
+                      isValidId(requestId) &&
+                      (existing().uid == request.auth.uid || isTourOrganizer(tourId));
+
+        allow list: if isSignedIn() &&
+                       (resource.data.uid == request.auth.uid ||
+                        resource.data.organizerUid == request.auth.uid);
+
+        allow create: if isSignedIn() &&
+                         isValidId(tourId) &&
+                         isValidId(requestId) &&
+                         isValidJoinRequest(incoming()) &&
+                         incoming().uid == request.auth.uid &&
+                         incoming().status == 'PENDING' &&
+                         (!('approvedMemberId' in incoming()) || incoming().approvedMemberId == null) &&
+                         (!('resolvedByUid' in incoming()) || incoming().resolvedByUid == null) &&
+                         (!('resolvedAtMillis' in incoming()) || incoming().resolvedAtMillis == null) &&
+                         get(/databases/$(database)/documents/tourInvites/$(incoming().inviteCode)).data.tourId == tourId &&
+                         get(/databases/$(database)/documents/tourInvites/$(incoming().inviteCode)).data.active == true &&
+                         incoming().organizerUid == get(/databases/$(database)/documents/tourInvites/$(incoming().inviteCode)).data.organizerUid &&
+                         !(request.auth.uid in tourData(tourId).memberUids);
+
+        allow update: if isSignedIn() &&
+                         isValidId(tourId) &&
+                         isValidId(requestId) &&
+                         isValidJoinRequest(incoming()) &&
+                         isTourOrganizer(tourId) &&
+                         existing().status == 'PENDING' &&
+                         incoming().uid == existing().uid &&
+                         incoming().inviteCode == existing().inviteCode &&
+                         incoming().organizerUid == existing().organizerUid &&
+                         incoming().requestedAtMillis == existing().requestedAtMillis &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           (
+                             incoming().status == 'APPROVED' &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['status', 'approvedMemberId', 'resolvedByUid', 'resolvedAtMillis', 'updatedAt']) &&
+                             incoming().approvedMemberId is string &&
+                             incoming().resolvedByUid == request.auth.uid &&
+                             incoming().resolvedAtMillis is int &&
+                             tourAfterData(tourId).uidToMemberId[existing().uid] == incoming().approvedMemberId
+                           ) ||
+                           (
+                             incoming().status == 'REJECTED' &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['status', 'resolvedByUid', 'resolvedAtMillis', 'updatedAt']) &&
+                             incoming().resolvedByUid == request.auth.uid &&
+                             incoming().resolvedAtMillis is int
+                           )
+                         );
+
+        allow delete: if false;
+      }
+
+      // -----------------------------------------------------------------------
+      // Subcollection: contributions
+      // -----------------------------------------------------------------------
+      match /contributions/{contributionId} {
+        allow get, list: if isSignedIn() && isApprovedTourMember(tourId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(tourId) &&
+                         isValidId(contributionId) &&
+                         isValidContribution(incoming()) &&
+                         isTourOrganizer(tourId) &&
+                         incoming().recordedByUid == request.auth.uid &&
+                         exists(/databases/$(database)/documents/tours/$(tourId)/members/$(incoming().memberId)) &&
+                         hasAtomicAuditAndOp(tourId, incoming().operationId);
+
+        allow update, delete: if false;
+      }
+
+      // -----------------------------------------------------------------------
+      // Subcollection: expenses
+      // -----------------------------------------------------------------------
+      match /expenses/{expenseId} {
+        allow get, list: if isSignedIn() && isApprovedTourMember(tourId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(tourId) &&
+                         isValidId(expenseId) &&
+                         isValidExpense(incoming()) &&
+                         isTourOrganizer(tourId) &&
+                         incoming().createdByUid == request.auth.uid &&
+                         incoming().edited == false &&
+                         incoming().deleted == false &&
+                         (incoming().expenseType != 'PERSONAL' ||
+                          exists(/databases/$(database)/documents/tours/$(tourId)/members/$(incoming().beneficiaryMemberId))) &&
+                         hasAtomicAuditAndOp(tourId, incoming().operationId);
+
+        allow update: if isSignedIn() &&
+                         isValidId(tourId) &&
+                         isValidId(expenseId) &&
+                         isValidExpense(incoming()) &&
+                         isTourOrganizer(tourId) &&
+                         existing().deleted == false &&
+                         incoming().createdByUid == existing().createdByUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         hasAtomicAuditAndOp(tourId, incoming().operationId) &&
+                         (
+                           (
+                             incoming().deleted == false &&
+                             incoming().edited == true &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'title', 'expenseType', 'beneficiaryMemberId', 'category',
+                               'amountPaisa', 'timestampMillis', 'note', 'participantShares',
+                               'edited', 'updatedAtMillis', 'operationId', 'updatedAt'
+                             ]) &&
+                             (incoming().expenseType != 'PERSONAL' ||
+                              exists(/databases/$(database)/documents/tours/$(tourId)/members/$(incoming().beneficiaryMemberId)))
+                           ) ||
+                           (
+                             incoming().deleted == true &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'deleted', 'updatedAtMillis', 'operationId', 'updatedAt'
+                             ])
+                           )
+                         );
+
+        allow delete: if false;
+      }
+
+      // -----------------------------------------------------------------------
+      // Subcollection: settlements
+      // -----------------------------------------------------------------------
+      match /settlements/{settlementId} {
+        allow get, list: if isSignedIn() && isApprovedTourMember(tourId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(tourId) &&
+                         isValidId(settlementId) &&
+                         isValidSettlement(incoming()) &&
+                         isTourOrganizer(tourId) &&
+                         incoming().confirmedByUid == request.auth.uid &&
+                         exists(/databases/$(database)/documents/tours/$(tourId)/members/$(incoming().memberId)) &&
+                         hasAtomicAuditAndOp(tourId, incoming().operationId);
+
+        allow update, delete: if false;
+      }
+
+      // -----------------------------------------------------------------------
+      // Subcollection: auditLogs (Immutable)
+      // -----------------------------------------------------------------------
+      match /auditLogs/{logId} {
+        allow get, list: if isSignedIn() && isApprovedTourMember(tourId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(tourId) &&
+                         isValidId(logId) &&
+                         logId == incoming().operationId &&
+                         isValidAuditLog(incoming()) &&
+                         incoming().actorUid == request.auth.uid &&
+                         (isTourOrganizer(tourId) || isCreatingTourAsOrganizer(tourId));
+
+        allow update, delete: if false;
+      }
+
+      // -----------------------------------------------------------------------
+      // Subcollection: appliedOperations (Immutable Idempotency Ledger)
+      // -----------------------------------------------------------------------
+      match /appliedOperations/{operationId} {
+        allow get, list: if isSignedIn() && isApprovedTourMember(tourId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(tourId) &&
+                         isValidId(operationId) &&
+                         isValidAppliedOperation(incoming(), operationId) &&
+                         incoming().actorUid == request.auth.uid &&
+                         (isTourOrganizer(tourId) || isCreatingTourAsOrganizer(tourId));
+
+        allow update, delete: if false;
+      }
+    }
+  }
+}

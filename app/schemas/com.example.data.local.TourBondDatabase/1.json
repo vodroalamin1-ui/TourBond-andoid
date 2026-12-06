@@ -1,0 +1,1072 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "44ebcd255be3045e9125a37293192e3d",
+    "entities": [
+      {
+        "tableName": "tours",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`sessionUid` TEXT NOT NULL, `id` TEXT NOT NULL, `name` TEXT NOT NULL, `destination` TEXT NOT NULL, `dateRangeLabel` TEXT NOT NULL, `inviteCode` TEXT NOT NULL, `organizerUid` TEXT NOT NULL, `organizerName` TEXT NOT NULL, `memberUidsJson` TEXT NOT NULL, `uidToMemberIdJson` TEXT NOT NULL, `isCompleted` INTEGER NOT NULL, `isMembersLocked` INTEGER NOT NULL, `currentUserMemberId` TEXT NOT NULL, `lastOperationId` TEXT NOT NULL, `hasPendingLocalChanges` INTEGER NOT NULL, `updatedAtMillis` INTEGER NOT NULL, PRIMARY KEY(`sessionUid`, `id`))",
+        "fields": [
+          {
+            "fieldPath": "sessionUid",
+            "columnName": "sessionUid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "destination",
+            "columnName": "destination",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dateRangeLabel",
+            "columnName": "dateRangeLabel",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "inviteCode",
+            "columnName": "inviteCode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "organizerUid",
+            "columnName": "organizerUid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "organizerName",
+            "columnName": "organizerName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "memberUidsJson",
+            "columnName": "memberUidsJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "uidToMemberIdJson",
+            "columnName": "uidToMemberIdJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isCompleted",
+            "columnName": "isCompleted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isMembersLocked",
+            "columnName": "isMembersLocked",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "currentUserMemberId",
+            "columnName": "currentUserMemberId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastOperationId",
+            "columnName": "lastOperationId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hasPendingLocalChanges",
+            "columnName": "hasPendingLocalChanges",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAtMillis",
+            "columnName": "updatedAtMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "sessionUid",
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_tours_sessionUid_isCompleted",
+            "unique": false,
+            "columnNames": [
+              "sessionUid",
+              "isCompleted"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_tours_sessionUid_isCompleted` ON `${TABLE_NAME}` (`sessionUid`, `isCompleted`)"
+          },
+          {
+            "name": "index_tours_sessionUid_inviteCode",
+            "unique": false,
+            "columnNames": [
+              "sessionUid",
+              "inviteCode"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_tours_sessionUid_inviteCode` ON `${TABLE_NAME}` (`sessionUid`, `inviteCode`)"
+          }
+        ]
+      },
+      {
+        "tableName": "members",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`sessionUid` TEXT NOT NULL, `id` TEXT NOT NULL, `tourId` TEXT NOT NULL, `uid` TEXT, `name` TEXT NOT NULL, `role` TEXT NOT NULL, `status` TEXT NOT NULL, `joinedAtMillis` INTEGER NOT NULL, `deactivatedAtMillis` INTEGER, `joinOrder` INTEGER NOT NULL, `linkedAtMillis` INTEGER, `linkedRequestId` TEXT, `operationId` TEXT NOT NULL, `hasPendingLocalChanges` INTEGER NOT NULL, PRIMARY KEY(`sessionUid`, `id`), FOREIGN KEY(`sessionUid`, `tourId`) REFERENCES `tours`(`sessionUid`, `id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "sessionUid",
+            "columnName": "sessionUid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tourId",
+            "columnName": "tourId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "uid",
+            "columnName": "uid",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "role",
+            "columnName": "role",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "joinedAtMillis",
+            "columnName": "joinedAtMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deactivatedAtMillis",
+            "columnName": "deactivatedAtMillis",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "joinOrder",
+            "columnName": "joinOrder",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "linkedAtMillis",
+            "columnName": "linkedAtMillis",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "linkedRequestId",
+            "columnName": "linkedRequestId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "operationId",
+            "columnName": "operationId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hasPendingLocalChanges",
+            "columnName": "hasPendingLocalChanges",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "sessionUid",
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_members_sessionUid_tourId_joinOrder",
+            "unique": false,
+            "columnNames": [
+              "sessionUid",
+              "tourId",
+              "joinOrder"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_members_sessionUid_tourId_joinOrder` ON `${TABLE_NAME}` (`sessionUid`, `tourId`, `joinOrder`)"
+          },
+          {
+            "name": "index_members_sessionUid_tourId_uid",
+            "unique": false,
+            "columnNames": [
+              "sessionUid",
+              "tourId",
+              "uid"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_members_sessionUid_tourId_uid` ON `${TABLE_NAME}` (`sessionUid`, `tourId`, `uid`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "tours",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sessionUid",
+              "tourId"
+            ],
+            "referencedColumns": [
+              "sessionUid",
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "join_requests",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`sessionUid` TEXT NOT NULL, `id` TEXT NOT NULL, `tourId` TEXT NOT NULL, `uid` TEXT NOT NULL, `name` TEXT NOT NULL, `email` TEXT, `inviteCode` TEXT NOT NULL, `organizerUid` TEXT NOT NULL, `requestedAtMillis` INTEGER NOT NULL, `status` TEXT NOT NULL, `approvedMemberId` TEXT, `resolvedByUid` TEXT, `resolvedAtMillis` INTEGER, `hasPendingLocalChanges` INTEGER NOT NULL, PRIMARY KEY(`sessionUid`, `id`), FOREIGN KEY(`sessionUid`, `tourId`) REFERENCES `tours`(`sessionUid`, `id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "sessionUid",
+            "columnName": "sessionUid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tourId",
+            "columnName": "tourId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "uid",
+            "columnName": "uid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "email",
+            "columnName": "email",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "inviteCode",
+            "columnName": "inviteCode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "organizerUid",
+            "columnName": "organizerUid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "requestedAtMillis",
+            "columnName": "requestedAtMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "approvedMemberId",
+            "columnName": "approvedMemberId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "resolvedByUid",
+            "columnName": "resolvedByUid",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "resolvedAtMillis",
+            "columnName": "resolvedAtMillis",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "hasPendingLocalChanges",
+            "columnName": "hasPendingLocalChanges",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "sessionUid",
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_join_requests_sessionUid_tourId_status",
+            "unique": false,
+            "columnNames": [
+              "sessionUid",
+              "tourId",
+              "status"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_join_requests_sessionUid_tourId_status` ON `${TABLE_NAME}` (`sessionUid`, `tourId`, `status`)"
+          },
+          {
+            "name": "index_join_requests_sessionUid_tourId_uid",
+            "unique": false,
+            "columnNames": [
+              "sessionUid",
+              "tourId",
+              "uid"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_join_requests_sessionUid_tourId_uid` ON `${TABLE_NAME}` (`sessionUid`, `tourId`, `uid`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "tours",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sessionUid",
+              "tourId"
+            ],
+            "referencedColumns": [
+              "sessionUid",
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "contributions",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`sessionUid` TEXT NOT NULL, `id` TEXT NOT NULL, `tourId` TEXT NOT NULL, `memberId` TEXT NOT NULL, `amountPaisa` INTEGER NOT NULL, `timestampMillis` INTEGER NOT NULL, `note` TEXT NOT NULL, `recordedByUid` TEXT NOT NULL, `recordedByName` TEXT NOT NULL, `operationId` TEXT NOT NULL, `hasPendingLocalChanges` INTEGER NOT NULL, PRIMARY KEY(`sessionUid`, `id`), FOREIGN KEY(`sessionUid`, `tourId`) REFERENCES `tours`(`sessionUid`, `id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`sessionUid`, `memberId`) REFERENCES `members`(`sessionUid`, `id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "sessionUid",
+            "columnName": "sessionUid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tourId",
+            "columnName": "tourId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "memberId",
+            "columnName": "memberId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "amountPaisa",
+            "columnName": "amountPaisa",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "timestampMillis",
+            "columnName": "timestampMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "note",
+            "columnName": "note",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recordedByUid",
+            "columnName": "recordedByUid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recordedByName",
+            "columnName": "recordedByName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "operationId",
+            "columnName": "operationId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hasPendingLocalChanges",
+            "columnName": "hasPendingLocalChanges",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "sessionUid",
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_contributions_sessionUid_tourId_timestampMillis",
+            "unique": false,
+            "columnNames": [
+              "sessionUid",
+              "tourId",
+              "timestampMillis"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_contributions_sessionUid_tourId_timestampMillis` ON `${TABLE_NAME}` (`sessionUid`, `tourId`, `timestampMillis`)"
+          },
+          {
+            "name": "index_contributions_sessionUid_memberId",
+            "unique": false,
+            "columnNames": [
+              "sessionUid",
+              "memberId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_contributions_sessionUid_memberId` ON `${TABLE_NAME}` (`sessionUid`, `memberId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "tours",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sessionUid",
+              "tourId"
+            ],
+            "referencedColumns": [
+              "sessionUid",
+              "id"
+            ]
+          },
+          {
+            "table": "members",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sessionUid",
+              "memberId"
+            ],
+            "referencedColumns": [
+              "sessionUid",
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "expenses",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`sessionUid` TEXT NOT NULL, `id` TEXT NOT NULL, `tourId` TEXT NOT NULL, `title` TEXT NOT NULL, `expenseType` TEXT NOT NULL, `beneficiaryMemberId` TEXT, `category` TEXT NOT NULL, `amountPaisa` INTEGER NOT NULL, `timestampMillis` INTEGER NOT NULL, `note` TEXT NOT NULL, `participantSharesJson` TEXT NOT NULL, `isEdited` INTEGER NOT NULL, `isDeleted` INTEGER NOT NULL, `createdByUid` TEXT NOT NULL, `createdByName` TEXT NOT NULL, `updatedAtMillis` INTEGER, `operationId` TEXT NOT NULL, `hasPendingLocalChanges` INTEGER NOT NULL, PRIMARY KEY(`sessionUid`, `id`), FOREIGN KEY(`sessionUid`, `tourId`) REFERENCES `tours`(`sessionUid`, `id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`sessionUid`, `beneficiaryMemberId`) REFERENCES `members`(`sessionUid`, `id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "sessionUid",
+            "columnName": "sessionUid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tourId",
+            "columnName": "tourId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "expenseType",
+            "columnName": "expenseType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "beneficiaryMemberId",
+            "columnName": "beneficiaryMemberId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "category",
+            "columnName": "category",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "amountPaisa",
+            "columnName": "amountPaisa",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "timestampMillis",
+            "columnName": "timestampMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "note",
+            "columnName": "note",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "participantSharesJson",
+            "columnName": "participantSharesJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isEdited",
+            "columnName": "isEdited",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isDeleted",
+            "columnName": "isDeleted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdByUid",
+            "columnName": "createdByUid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdByName",
+            "columnName": "createdByName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAtMillis",
+            "columnName": "updatedAtMillis",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "operationId",
+            "columnName": "operationId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hasPendingLocalChanges",
+            "columnName": "hasPendingLocalChanges",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "sessionUid",
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_expenses_sessionUid_tourId_timestampMillis",
+            "unique": false,
+            "columnNames": [
+              "sessionUid",
+              "tourId",
+              "timestampMillis"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_expenses_sessionUid_tourId_timestampMillis` ON `${TABLE_NAME}` (`sessionUid`, `tourId`, `timestampMillis`)"
+          },
+          {
+            "name": "index_expenses_sessionUid_beneficiaryMemberId",
+            "unique": false,
+            "columnNames": [
+              "sessionUid",
+              "beneficiaryMemberId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_expenses_sessionUid_beneficiaryMemberId` ON `${TABLE_NAME}` (`sessionUid`, `beneficiaryMemberId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "tours",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sessionUid",
+              "tourId"
+            ],
+            "referencedColumns": [
+              "sessionUid",
+              "id"
+            ]
+          },
+          {
+            "table": "members",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sessionUid",
+              "beneficiaryMemberId"
+            ],
+            "referencedColumns": [
+              "sessionUid",
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "settlements",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`sessionUid` TEXT NOT NULL, `id` TEXT NOT NULL, `tourId` TEXT NOT NULL, `memberId` TEXT NOT NULL, `direction` TEXT NOT NULL, `amountPaisa` INTEGER NOT NULL, `settledAtMillis` INTEGER NOT NULL, `confirmedByUid` TEXT NOT NULL, `confirmedByName` TEXT NOT NULL, `note` TEXT NOT NULL, `operationId` TEXT NOT NULL, `hasPendingLocalChanges` INTEGER NOT NULL, PRIMARY KEY(`sessionUid`, `id`), FOREIGN KEY(`sessionUid`, `tourId`) REFERENCES `tours`(`sessionUid`, `id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`sessionUid`, `memberId`) REFERENCES `members`(`sessionUid`, `id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "sessionUid",
+            "columnName": "sessionUid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tourId",
+            "columnName": "tourId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "memberId",
+            "columnName": "memberId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "direction",
+            "columnName": "direction",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "amountPaisa",
+            "columnName": "amountPaisa",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "settledAtMillis",
+            "columnName": "settledAtMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "confirmedByUid",
+            "columnName": "confirmedByUid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "confirmedByName",
+            "columnName": "confirmedByName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "note",
+            "columnName": "note",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "operationId",
+            "columnName": "operationId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hasPendingLocalChanges",
+            "columnName": "hasPendingLocalChanges",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "sessionUid",
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_settlements_sessionUid_tourId_settledAtMillis",
+            "unique": false,
+            "columnNames": [
+              "sessionUid",
+              "tourId",
+              "settledAtMillis"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_settlements_sessionUid_tourId_settledAtMillis` ON `${TABLE_NAME}` (`sessionUid`, `tourId`, `settledAtMillis`)"
+          },
+          {
+            "name": "index_settlements_sessionUid_memberId",
+            "unique": false,
+            "columnNames": [
+              "sessionUid",
+              "memberId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_settlements_sessionUid_memberId` ON `${TABLE_NAME}` (`sessionUid`, `memberId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "tours",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sessionUid",
+              "tourId"
+            ],
+            "referencedColumns": [
+              "sessionUid",
+              "id"
+            ]
+          },
+          {
+            "table": "members",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sessionUid",
+              "memberId"
+            ],
+            "referencedColumns": [
+              "sessionUid",
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "audit_logs",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`sessionUid` TEXT NOT NULL, `id` TEXT NOT NULL, `tourId` TEXT NOT NULL, `timestampMillis` INTEGER NOT NULL, `actorUid` TEXT NOT NULL, `actorName` TEXT NOT NULL, `actionType` TEXT NOT NULL, `targetId` TEXT, `summaryBn` TEXT NOT NULL, `beforeValue` TEXT, `afterValue` TEXT, `reason` TEXT, `operationId` TEXT NOT NULL, PRIMARY KEY(`sessionUid`, `id`), FOREIGN KEY(`sessionUid`, `tourId`) REFERENCES `tours`(`sessionUid`, `id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "sessionUid",
+            "columnName": "sessionUid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tourId",
+            "columnName": "tourId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "timestampMillis",
+            "columnName": "timestampMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "actorUid",
+            "columnName": "actorUid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "actorName",
+            "columnName": "actorName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "actionType",
+            "columnName": "actionType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "targetId",
+            "columnName": "targetId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "summaryBn",
+            "columnName": "summaryBn",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "beforeValue",
+            "columnName": "beforeValue",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "afterValue",
+            "columnName": "afterValue",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "reason",
+            "columnName": "reason",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "operationId",
+            "columnName": "operationId",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "sessionUid",
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_audit_logs_sessionUid_tourId_timestampMillis",
+            "unique": false,
+            "columnNames": [
+              "sessionUid",
+              "tourId",
+              "timestampMillis"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_audit_logs_sessionUid_tourId_timestampMillis` ON `${TABLE_NAME}` (`sessionUid`, `tourId`, `timestampMillis`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "tours",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sessionUid",
+              "tourId"
+            ],
+            "referencedColumns": [
+              "sessionUid",
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "pending_sync_operations",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`operationId` TEXT NOT NULL, `sessionUid` TEXT NOT NULL, `tourId` TEXT NOT NULL, `entityType` TEXT NOT NULL, `entityId` TEXT NOT NULL, `action` TEXT NOT NULL, `payloadJson` TEXT NOT NULL, `createdAtMillis` INTEGER NOT NULL, `sequenceNumber` INTEGER NOT NULL, `status` TEXT NOT NULL, `retryCount` INTEGER NOT NULL, `nextRetryAtMillis` INTEGER NOT NULL, `lastError` TEXT, PRIMARY KEY(`operationId`))",
+        "fields": [
+          {
+            "fieldPath": "operationId",
+            "columnName": "operationId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sessionUid",
+            "columnName": "sessionUid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tourId",
+            "columnName": "tourId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "entityType",
+            "columnName": "entityType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "entityId",
+            "columnName": "entityId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "action",
+            "columnName": "action",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "payloadJson",
+            "columnName": "payloadJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAtMillis",
+            "columnName": "createdAtMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sequenceNumber",
+            "columnName": "sequenceNumber",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "retryCount",
+            "columnName": "retryCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nextRetryAtMillis",
+            "columnName": "nextRetryAtMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastError",
+            "columnName": "lastError",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "operationId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_pending_sync_operations_sessionUid_status_sequenceNumber",
+            "unique": false,
+            "columnNames": [
+              "sessionUid",
+              "status",
+              "sequenceNumber"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_pending_sync_operations_sessionUid_status_sequenceNumber` ON `${TABLE_NAME}` (`sessionUid`, `status`, `sequenceNumber`)"
+          },
+          {
+            "name": "index_pending_sync_operations_sessionUid_tourId_entityId",
+            "unique": false,
+            "columnNames": [
+              "sessionUid",
+              "tourId",
+              "entityId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_pending_sync_operations_sessionUid_tourId_entityId` ON `${TABLE_NAME}` (`sessionUid`, `tourId`, `entityId`)"
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '44ebcd255be3045e9125a37293192e3d')"
+    ]
+  }
+}

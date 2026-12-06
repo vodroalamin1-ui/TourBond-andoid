@@ -1,0 +1,642 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Google user profile isolated under users/{uid}. Private PII (email) is readable and writable only by the owning user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching document ID {uid}."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name (1..80 chars)."
+        },
+        "email": {
+          "type": "string",
+          "description": "Optional Google account email (<= 254 chars); omitted when null."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional Google profile photo URL (<= 500 chars); omitted when null."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp(); immutable after create."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "TourInvite": {
+      "title": "TourInvite",
+      "description": "Scoped invite-code lookup record under tourInvites/{inviteCode}. Supports exact get lookup only (listing denied). Never grants membership automatically and exposes zero member or financial data.",
+      "type": "object",
+      "properties": {
+        "tourId": {
+          "type": "string",
+          "description": "Target tour ID."
+        },
+        "organizerUid": {
+          "type": "string",
+          "description": "Trusted UID of the tour organizer allowed to manage this invite."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether this invite code currently accepts new Join Requests."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp(); immutable."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["tourId", "organizerUid", "active", "createdAt", "updatedAt"]
+    },
+    "Tour": {
+      "title": "Tour",
+      "description": "Shared group tour root document under tours/{tourId}. Authorizes read/list strictly via approved memberUids and organizer mutations via stored organizerUid. Maintains uidToMemberId map to enforce 1:1 UID-to-member uniqueness per tour.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Tour title (1..100 chars)."
+        },
+        "destination": {
+          "type": "string",
+          "description": "Tour destination (1..100 chars)."
+        },
+        "dateRangeLabel": {
+          "type": "string",
+          "description": "Display date range (1..60 chars)."
+        },
+        "inviteCode": {
+          "type": "string",
+          "description": "High-entropy uppercase alphanumeric invite code (8..24 chars, e.g., TB-9X4K-M2Q7)."
+        },
+        "organizerUid": {
+          "type": "string",
+          "description": "Immutable Firebase Auth UID of the tour organizer."
+        },
+        "organizerName": {
+          "type": "string",
+          "description": "Organizer display name (1..80 chars)."
+        },
+        "memberUids": {
+          "type": "array",
+          "description": "Bounded list (1..100) of approved member Firebase Auth UIDs for array-contains list queries."
+        },
+        "uidToMemberId": {
+          "type": "object",
+          "description": "Map of authenticated UID -> memberId enforcing unique 1:1 account linking per tour."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Whether the tour has been marked completed by the organizer."
+        },
+        "membersLocked": {
+          "type": "boolean",
+          "description": "Membership lock gate requiring organizer approval for changes; does not alter historical expenses."
+        },
+        "lastOperationId": {
+          "type": "string",
+          "description": "Idempotency operationId of the latest organizer mutation on this tour."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp(); immutable."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "name",
+        "destination",
+        "dateRangeLabel",
+        "inviteCode",
+        "organizerUid",
+        "organizerName",
+        "memberUids",
+        "uidToMemberId",
+        "completed",
+        "membersLocked",
+        "lastOperationId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TourMember": {
+      "title": "TourMember",
+      "description": "Tour participant under tours/{tourId}/members/{memberId}. Supports offline/manual members with nullable uid (never empty string) until linked via organizer approval of a pending JoinRequest.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Optional/nullable Firebase Auth UID; omitted or null for unlinked manual members (never empty string)."
+        },
+        "name": {
+          "type": "string",
+          "description": "Member display name (1..80 chars)."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["ORGANIZER", "MEMBER"],
+          "description": "Member role; only the tour creator may hold ORGANIZER."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "INACTIVE"],
+          "description": "Membership status; INACTIVE retains prior shares and stops receiving future TOUR expense splits."
+        },
+        "joinedAtMillis": {
+          "type": "integer",
+          "description": "Effective epoch ms when membership started (used for per-expense active split calculation)."
+        },
+        "deactivatedAtMillis": {
+          "type": "integer",
+          "description": "Optional/nullable epoch ms when member became INACTIVE."
+        },
+        "joinOrder": {
+          "type": "integer",
+          "description": "Deterministic member ordering index for remainder-paisa rounding (1..1000)."
+        },
+        "linkedAtMillis": {
+          "type": "integer",
+          "description": "Optional/nullable epoch ms when an authenticated Google UID was linked."
+        },
+        "linkedRequestId": {
+          "type": "string",
+          "description": "Optional/nullable JoinRequest ID used for organizer-approved account creation or linking."
+        },
+        "operationId": {
+          "type": "string",
+          "description": "Unique operationId linking to appliedOperations and auditLogs."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp(); immutable."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "name",
+        "role",
+        "status",
+        "joinedAtMillis",
+        "joinOrder",
+        "operationId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "JoinRequest": {
+      "title": "JoinRequest",
+      "description": "Pending membership/linking request under tours/{tourId}/joinRequests/{requestId}. Created only with an active inviteCode; does NOT grant tour access until approved by the Organizer.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Authenticated requester Firebase UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Requester display name (1..80 chars)."
+        },
+        "email": {
+          "type": "string",
+          "description": "Optional requester email (<= 254 chars)."
+        },
+        "inviteCode": {
+          "type": "string",
+          "description": "Verified active invite code used to submit the request."
+        },
+        "organizerUid": {
+          "type": "string",
+          "description": "Denormalized tour organizer UID verified against tourInvites/{inviteCode} to scope list queries without get()."
+        },
+        "requestedAtMillis": {
+          "type": "integer",
+          "description": "Client request epoch ms (> 0)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "APPROVED", "REJECTED"],
+          "description": "Request lifecycle status; only PENDING on create, transitioned only by Organizer."
+        },
+        "approvedMemberId": {
+          "type": "string",
+          "description": "Optional target TourMember ID set atomically when status transitions to APPROVED."
+        },
+        "resolvedByUid": {
+          "type": "string",
+          "description": "Optional Organizer UID who approved or rejected the request."
+        },
+        "resolvedAtMillis": {
+          "type": "integer",
+          "description": "Optional epoch ms when request was resolved."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp(); immutable."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "uid",
+        "name",
+        "inviteCode",
+        "organizerUid",
+        "requestedAtMillis",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FundContribution": {
+      "title": "FundContribution",
+      "description": "Common Fund deposit under tours/{tourId}/contributions/{contributionId}. Organizer-recorded, append-only (no update or hard delete).",
+      "type": "object",
+      "properties": {
+        "memberId": {
+          "type": "string",
+          "description": "Existing TourMember document ID receiving credit."
+        },
+        "amountPaisa": {
+          "type": "integer",
+          "description": "Positive integer deposit amount in paisa (> 0)."
+        },
+        "timestampMillis": {
+          "type": "integer",
+          "description": "Effective contribution epoch ms."
+        },
+        "note": {
+          "type": "string",
+          "description": "Contribution note (<= 300 chars)."
+        },
+        "recordedByUid": {
+          "type": "string",
+          "description": "Organizer Firebase Auth UID recording this contribution."
+        },
+        "recordedByName": {
+          "type": "string",
+          "description": "Organizer display name."
+        },
+        "operationId": {
+          "type": "string",
+          "description": "Unique operationId linking to appliedOperations and auditLogs."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp(); immutable."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "memberId",
+        "amountPaisa",
+        "timestampMillis",
+        "note",
+        "recordedByUid",
+        "recordedByName",
+        "operationId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TourExpense": {
+      "title": "TourExpense",
+      "description": "Common Fund expense under tours/{tourId}/expenses/{expenseId}. Supports TOUR (split among members active at timestampMillis) and PERSONAL (100% allocated to beneficiaryMemberId). Hard delete forbidden; edits and soft-deletes require atomic auditLogs + appliedOperations.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Expense title (1..120 chars)."
+        },
+        "expenseType": {
+          "type": "string",
+          "enum": ["TOUR", "PERSONAL"],
+          "description": "Expense allocation type."
+        },
+        "beneficiaryMemberId": {
+          "type": "string",
+          "description": "Required existing memberId when expenseType == PERSONAL; null/omitted for TOUR."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["STAY", "FOOD", "TRANSPORT", "TICKETS", "OTHER"],
+          "description": "Expense category."
+        },
+        "amountPaisa": {
+          "type": "integer",
+          "description": "Positive integer expense amount in paisa (> 0)."
+        },
+        "timestampMillis": {
+          "type": "integer",
+          "description": "Effective expense epoch ms determining active TOUR split participants."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional expense note (<= 300 chars)."
+        },
+        "participantShares": {
+          "type": "array",
+          "description": "Historical snapshot list of {memberId, sharePaisa} objects computed by TourCalculator."
+        },
+        "edited": {
+          "type": "boolean",
+          "description": "True after an organizer edit."
+        },
+        "deleted": {
+          "type": "boolean",
+          "description": "Soft-delete flag; true excludes expense from active totals while preserving audit history."
+        },
+        "createdByUid": {
+          "type": "string",
+          "description": "Immutable Organizer UID who created the expense."
+        },
+        "createdByName": {
+          "type": "string",
+          "description": "Organizer display name."
+        },
+        "updatedAtMillis": {
+          "type": "integer",
+          "description": "Optional epoch ms of latest edit or soft-delete."
+        },
+        "operationId": {
+          "type": "string",
+          "description": "Unique operationId of the create/edit/softDelete mutation."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp(); immutable."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "title",
+        "expenseType",
+        "category",
+        "amountPaisa",
+        "timestampMillis",
+        "note",
+        "participantShares",
+        "edited",
+        "deleted",
+        "createdByUid",
+        "createdByName",
+        "operationId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SettlementRecord": {
+      "title": "SettlementRecord",
+      "description": "Confirmed actual refund/collection payment under tours/{tourId}/settlements/{settlementId}. Separate from calculated balance; append-only (no update or delete).",
+      "type": "object",
+      "properties": {
+        "memberId": {
+          "type": "string",
+          "description": "Existing TourMember ID settled."
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["REFUND_FROM_FUND", "COLLECT_TO_FUND"],
+          "description": "Actual cash transfer direction."
+        },
+        "amountPaisa": {
+          "type": "integer",
+          "description": "Positive integer settled amount in paisa (> 0)."
+        },
+        "settledAtMillis": {
+          "type": "integer",
+          "description": "Settlement confirmation epoch ms."
+        },
+        "confirmedByUid": {
+          "type": "string",
+          "description": "Organizer UID who confirmed settlement."
+        },
+        "confirmedByName": {
+          "type": "string",
+          "description": "Organizer display name."
+        },
+        "note": {
+          "type": "string",
+          "description": "Settlement note (<= 300 chars)."
+        },
+        "operationId": {
+          "type": "string",
+          "description": "Unique operationId linking to appliedOperations and auditLogs."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp(); immutable."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "memberId",
+        "direction",
+        "amountPaisa",
+        "settledAtMillis",
+        "confirmedByUid",
+        "confirmedByName",
+        "note",
+        "operationId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable audit record under tours/{tourId}/auditLogs/{logId}. Document ID matches operationId. Readable by approved members; update and delete forbidden.",
+      "type": "object",
+      "properties": {
+        "timestampMillis": {
+          "type": "integer",
+          "description": "Event timestamp epoch ms."
+        },
+        "actorUid": {
+          "type": "string",
+          "description": "Authenticated Organizer UID who performed the action."
+        },
+        "actorName": {
+          "type": "string",
+          "description": "Actor display name (1..80 chars)."
+        },
+        "actionType": {
+          "type": "string",
+          "enum": [
+            "TOUR_CREATED",
+            "MEMBER_ADDED",
+            "MEMBER_JOINED",
+            "MEMBER_APPROVED",
+            "MEMBER_LINKED",
+            "MEMBER_DEACTIVATED",
+            "MEMBERS_LOCKED",
+            "MEMBERS_UNLOCKED",
+            "CONTRIBUTION_ADDED",
+            "EXPENSE_ADDED",
+            "EXPENSE_EDITED",
+            "EXPENSE_DELETED",
+            "SETTLEMENT_RECORDED"
+          ],
+          "description": "Audited action type."
+        },
+        "targetId": {
+          "type": "string",
+          "description": "Optional target entity document ID."
+        },
+        "summaryBn": {
+          "type": "string",
+          "description": "Human-readable Bangla/English audit summary (1..500 chars)."
+        },
+        "beforeValue": {
+          "type": "string",
+          "description": "Optional previous value summary (<= 300 chars)."
+        },
+        "afterValue": {
+          "type": "string",
+          "description": "Optional updated value summary (<= 300 chars)."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Optional reason for edit/delete/deactivation (<= 300 chars)."
+        },
+        "operationId": {
+          "type": "string",
+          "description": "Operation ID matching document ID {logId}."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp(); immutable."
+        }
+      },
+      "required": [
+        "timestampMillis",
+        "actorUid",
+        "actorName",
+        "actionType",
+        "summaryBn",
+        "operationId",
+        "createdAt"
+      ]
+    },
+    "AppliedOperation": {
+      "title": "AppliedOperation",
+      "description": "Idempotency ledger under tours/{tourId}/appliedOperations/{operationId} preventing duplicate writes from offline queue retries. Immutable once created.",
+      "type": "object",
+      "properties": {
+        "operationId": {
+          "type": "string",
+          "description": "Unique client-generated operation UUID matching {operationId}."
+        },
+        "entityType": {
+          "type": "string",
+          "enum": ["TOUR", "MEMBER", "JOIN_REQUEST", "CONTRIBUTION", "EXPENSE", "SETTLEMENT"],
+          "description": "Target entity kind."
+        },
+        "entityId": {
+          "type": "string",
+          "description": "Target entity document ID."
+        },
+        "action": {
+          "type": "string",
+          "description": "Specific mutation action label (1..60 chars)."
+        },
+        "actorUid": {
+          "type": "string",
+          "description": "Authenticated Organizer UID submitting the operation."
+        },
+        "appliedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp(); immutable."
+        }
+      },
+      "required": ["operationId", "entityType", "entityId", "action", "actorUid", "appliedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private authenticated user profile; only request.auth.uid == uid may read or write."
+    },
+    "/tourInvites/{inviteCode}": {
+      "schema": { "$ref": "#/entities/TourInvite" },
+      "description": "Exact-get invite lookup only (list denied). Maps random inviteCode -> tourId without exposing tour or member data."
+    },
+    "/tours/{tourId}": {
+      "schema": { "$ref": "#/entities/Tour" },
+      "description": "Shared group tour root. Readable/listable only when request.auth.uid is in memberUids; mutable only by stored organizerUid."
+    },
+    "/tours/{tourId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/TourMember" },
+      "description": "Tour member records (manual uid == null or linked Google uid). Readable by approved tour members; writable only by Organizer with atomic tour/request/audit checks."
+    },
+    "/tours/{tourId}/joinRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/JoinRequest" },
+      "description": "Membership/linking requests created by non-member authenticated users with a valid inviteCode; only Organizer may approve or reject."
+    },
+    "/tours/{tourId}/contributions/{contributionId}": {
+      "schema": { "$ref": "#/entities/FundContribution" },
+      "description": "Append-only Common Fund member contributions; readable by approved members, creatable only by Organizer with atomic audit log and operationId."
+    },
+    "/tours/{tourId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/TourExpense" },
+      "description": "Tour and Personal expenses from Common Fund; readable by approved members, creatable/editable/soft-deletable only by Organizer with atomic audit log and operationId."
+    },
+    "/tours/{tourId}/settlements/{settlementId}": {
+      "schema": { "$ref": "#/entities/SettlementRecord" },
+      "description": "Append-only confirmed settlement payments; readable by approved members, creatable only by Organizer with atomic audit log and operationId."
+    },
+    "/tours/{tourId}/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable audit trail keyed by operationId; readable by approved members, update and delete strictly denied."
+    },
+    "/tours/{tourId}/appliedOperations/{operationId}": {
+      "schema": { "$ref": "#/entities/AppliedOperation" },
+      "description": "Immutable idempotency records for offline sync queue retries; readable by approved members, update and delete strictly denied."
+    }
+  }
+}
