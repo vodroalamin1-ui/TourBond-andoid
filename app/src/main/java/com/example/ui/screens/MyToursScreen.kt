@@ -60,6 +60,7 @@ import com.example.domain.UserRole
 import com.example.ui.components.EmeraldIvoryBackdrop
 import com.example.ui.components.GlassCard
 import com.example.ui.components.StatusPill
+import com.example.ui.components.TBMonogramMark
 import com.example.ui.state.TourBondUiState
 import com.example.ui.theme.LocalTourBondColors
 
@@ -103,17 +104,26 @@ fun MyToursScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "My Tours",
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = MaterialTheme.colorScheme.onBackground,
-                            )
-                            Text(
-                                text = "স্বাগতম, ${uiState.userName}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            TBMonogramMark(size = 34.dp)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "My Tours",
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                )
+                                Text(
+                                    text = "স্বাগতম, ${uiState.userName}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,

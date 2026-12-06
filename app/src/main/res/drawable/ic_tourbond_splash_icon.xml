@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Sized to 66dp inside the 108dp adaptive icon safe zone (Android 12+ Splash & Launcher safe zone) -->
+    <item
+        android:width="66dp"
+        android:height="66dp"
+        android:drawable="@drawable/ic_tourbond_monogram_light"
+        android:gravity="center" />
+</layer-list>

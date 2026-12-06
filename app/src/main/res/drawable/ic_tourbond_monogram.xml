@@ -1,0 +1,35 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="100dp"
+    android:height="100dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+
+    <!-- Deep Emerald TB Monogram with transparent evenOdd cutouts for T/B channel, upper pocket & 3-person group -->
+    <path
+        android:fillColor="#064E3B"
+        android:fillType="evenOdd"
+        android:pathData="M18,39 C19,27 27,23 38,23 L59,23 C64,23 66,26 64,31 C71,33 75,38 74,45 C73,49 70,51 67,52 C75,55 79,62 78,70 C77,80 67,85 52,85 C38,85 33,80 33,69 L33,34 L29,34 C23,34 20,36 18,39 Z M42.5,33 L42.5,73 L46,73 L46,56 C46,49 50,45 58,45 C62,45 64,43 64,40 C64,37 61,35 55,35 L46,35 L46,33 Z M59,55.5 A3.4,3.4 0 1,0 59,62.3 A3.4,3.4 0 1,0 59,55.5 Z M54,73 L54,67.5 C54,64.8 56.2,63.2 59,63.2 C61.8,63.2 64,64.8 64,67.5 L64,73 Z M51.2,59.5 A2.4,2.4 0 1,0 51.2,64.3 A2.4,2.4 0 1,0 51.2,59.5 Z M47.6,73 L47.6,68.8 C47.6,66.7 49.2,65.4 51.2,65.4 C52.3,65.4 53.2,65.9 53.8,66.7 L53.8,73 Z M66.8,59.5 A2.4,2.4 0 1,0 66.8,64.3 A2.4,2.4 0 1,0 66.8,59.5 Z M64.2,73 L64.2,66.7 C64.8,65.9 65.7,65.4 66.8,65.4 C68.8,65.4 70.4,66.7 70.4,68.8 L70.4,73 Z" />
+
+    <!-- Sweeping Gold Travel Route Swoosh -->
+    <path
+        android:pathData="M52,88 C26,88 11,76 14,58 C17,43 44,35 71,21 L73.5,24.5 C48,40 25,50 22.5,63 C20,76 31,84 52,88 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="16"
+                android:startY="82"
+                android:endX="74"
+                android:endY="21"
+                android:type="linear">
+                <item android:color="#D97706" android:offset="0.0" />
+                <item android:color="#F59E0B" android:offset="0.5" />
+                <item android:color="#FDE047" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Ascending Airplane -->
+    <path
+        android:fillColor="#064E3B"
+        android:pathData="M86.5,14.5 C87.2,13.9 86.3,13.0 85.4,13.5 L79.5,16.8 L72.2,15.2 L70.6,16.4 L76.0,19.4 L72.8,21.7 L70.4,21.3 L69.4,22.2 L72.2,23.6 L73.3,26.5 L74.3,25.5 L74.0,23.1 L76.8,20.4 L79.3,26.0 L80.7,24.5 L79.8,17.7 Z" />
+</vector>

@@ -10,22 +10,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,14 +26,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.auth.AuthState
@@ -64,6 +49,7 @@ import com.example.ui.components.DeleteExpenseDialog
 import com.example.ui.components.JoinTourDialog
 import com.example.ui.components.MarkSettledDialog
 import com.example.ui.components.ReactivateMemberDialog
+import com.example.ui.components.TourBondAnimatedSplashOverlay
 import com.example.ui.components.TourSettingsDialog
 import com.example.ui.components.TransactionDetailDialog
 import com.example.ui.screens.MyToursScreen
@@ -72,14 +58,12 @@ import com.example.ui.screens.WelcomeScreen
 import com.example.ui.state.AppScreen
 import com.example.ui.state.TourBondViewModel
 import com.example.ui.state.TourBondViewModelFactory
-import com.example.ui.theme.DeepEmerald
-import com.example.ui.theme.EmeraldRich
 import com.example.ui.theme.TourBondTheme
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         FirebaseClientProvider.getFirestore(applicationContext)
@@ -101,8 +85,6 @@ fun TourBondApp(
 
     LaunchedEffect(Unit) {
         authViewModel.attemptAutoSignInOnce(context)
-        delay(650L)
-        showLaunchSplash = false
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -140,50 +122,10 @@ fun TourBondApp(
         AnimatedVisibility(
             visible = showLaunchSplash,
             enter = fadeIn(),
-            exit = fadeOut(animationSpec = tween(durationMillis = 320)),
+            exit = fadeOut(animationSpec = tween(durationMillis = 300)),
         ) {
-            TourBondSplashOverlay()
-        }
-    }
-}
-
-@Composable
-private fun TourBondSplashOverlay() {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(DeepEmerald, EmeraldRich),
-                ),
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(24.dp),
-        ) {
-            Image(
-                painter = painterResource(id = R.drawable.ic_tourbond_symbol_1796522726162),
-                contentDescription = "TourBond Logo",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(96.dp)
-                    .clip(RoundedCornerShape(26.dp)),
-            )
-            Spacer(modifier = Modifier.height(18.dp))
-            Text(
-                text = "TourBond",
-                style = MaterialTheme.typography.displaySmall,
-                color = Color.White,
-                fontWeight = FontWeight.Bold,
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "ভ্রমণের আনন্দ একসাথে, হিসাব থাকুক শতভাগ স্বচ্ছ",
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.85f),
+            TourBondAnimatedSplashOverlay(
+                onFinished = { showLaunchSplash = false },
             )
         }
     }

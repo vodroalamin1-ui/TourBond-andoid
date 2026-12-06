@@ -1511,6 +1511,10 @@ fun TourSettingsDialog(
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                TourBondBrandLogo(
+                    compact = true,
+                    showTagline = true,
+                )
                 Text(
                     text = "Tour Settings & Invite",
                     style = MaterialTheme.typography.titleLarge,

@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/ic_tourbond_symbol_1796522726162"
+        android:drawable="@drawable/ic_tourbond_launcher_fg_1796536066344"
         android:gravity="center" />
 </layer-list>

@@ -57,6 +57,7 @@ import com.example.R
 import com.example.ui.components.EmeraldIvoryBackdrop
 import com.example.ui.components.GlassCard
 import com.example.ui.components.StatusPill
+import com.example.ui.components.TourBondBrandLogo
 import com.example.ui.theme.LocalTourBondColors
 
 @Composable
@@ -92,38 +93,13 @@ fun WelcomeScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(MaterialTheme.colorScheme.secondary),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.AccountBalanceWallet,
-                                    contentDescription = "TourBond Logo",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(22.dp),
-                                )
-                            }
-                            Column {
-                                Text(
-                                    text = "TourBond",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.onBackground,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                                Text(
-                                    text = "Group Tour Expense Manager",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
+                        TourBondBrandLogo(
+                            compact = true,
+                            showTagline = true,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+
+                        Spacer(modifier = Modifier.width(8.dp))
 
                         StatusPill(
                             text = "Google Auth",
