@@ -49,6 +49,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
@@ -513,6 +514,19 @@ fun TourBondAnimatedSplashOverlay(
                     textColor = DeepEmerald.copy(alpha = 0.88f),
                     compact = false,
                     modifier = Modifier.alpha(taglineAlpha.value.coerceIn(0f, 1f)),
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Text(
+                    text = stringResource(id = R.string.branding_watermark),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = DeepEmerald.copy(alpha = 0.62f),
+                    letterSpacing = 0.6.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier
+                        .alpha(taglineAlpha.value.coerceIn(0f, 1f))
+                        .testTag("splash_watermark_text"),
                 )
             }
         }

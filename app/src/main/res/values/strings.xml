@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">TourBond</string>
+    <string name="branding_watermark">TourBond by Alamin</string>
 </resources>
