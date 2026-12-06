@@ -1,5 +1,6 @@
 package com.example.firebase
 
+import android.annotation.SuppressLint
 import android.content.Context
 import com.example.R
 import com.google.firebase.Firebase
@@ -42,11 +43,29 @@ object FirebaseClientProvider {
 
     fun getAuth(): FirebaseAuth = Firebase.auth
 
+    @SuppressLint("DiscouragedApi")
+    fun getDefaultWebClientId(context: Context): String? {
+        return try {
+            val resId = context.resources.getIdentifier(
+                "default_web_client_id",
+                "string",
+                context.packageName,
+            )
+            if (resId == 0) {
+                null
+            } else {
+                context.getString(resId).takeIf { it.isNotBlank() }
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     fun isFirebaseConfigPresent(context: Context): Boolean {
         return try {
             val dbId = context.getString(R.string.firestore_database_id)
-            val webClientId = context.getString(R.string.default_web_client_id)
-            dbId.isNotBlank() && webClientId.isNotBlank()
+            val webClientId = getDefaultWebClientId(context)
+            dbId.isNotBlank() && !webClientId.isNullOrBlank()
         } catch (_: Exception) {
             false
         }

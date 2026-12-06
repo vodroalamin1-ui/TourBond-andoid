@@ -9,7 +9,7 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.NoCredentialException
-import com.example.R
+import com.example.firebase.FirebaseClientProvider
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -58,12 +58,7 @@ class FirebaseTourBondAuthGateway(
 
     override suspend fun attemptSilentSignIn(context: Context): Boolean {
         if (auth.currentUser != null) return true
-        val clientId = try {
-            context.getString(R.string.default_web_client_id)
-        } catch (_: Exception) {
-            return false
-        }
-        if (clientId.isBlank()) return false
+        val clientId = FirebaseClientProvider.getDefaultWebClientId(context) ?: return false
 
         val credentialManager = CredentialManager.create(context)
         val googleIdOption = GetGoogleIdOption.Builder()
@@ -96,18 +91,10 @@ class FirebaseTourBondAuthGateway(
     }
 
     override suspend fun signInInteractive(activityContext: Context): GoogleSignInOutcome {
-        val clientId = try {
-            activityContext.getString(R.string.default_web_client_id)
-        } catch (_: Exception) {
-            return GoogleSignInOutcome.Failure(
+        val clientId = FirebaseClientProvider.getDefaultWebClientId(activityContext)
+            ?: return GoogleSignInOutcome.Failure(
                 "Google Sign-In কনফিগারেশন পাওয়া যায়নি (default_web_client_id অনুপস্থিত)।"
             )
-        }
-        if (clientId.isBlank()) {
-            return GoogleSignInOutcome.Failure(
-                "Google Sign-In কনফিগারেশন সম্পূর্ণ নয়।"
-            )
-        }
 
         val activity = activityContext as? Activity
             ?: return GoogleSignInOutcome.Failure("সাইন-ইন শুরু করতে Activity context প্রয়োজন।")
